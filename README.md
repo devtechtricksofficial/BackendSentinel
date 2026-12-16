@@ -44,6 +44,24 @@ export OPENAI_API_KEY=...
 backendsentinel scan ./your-api-repo --investigate
 ```
 
+### Repository context (threat model YAML)
+
+Add `backendsentinel.yaml` at the repo root so scans understand **your** auth model and public surface (similar in spirit to repository context in hosted SAST products):
+
+```yaml
+application_name: Payments API
+summary: Multi-tenant SaaS; JWT bearer auth except documented public routes.
+auth:
+  middleware: [authenticate, requireSession]
+  public_routes: [/health, /v1/auth/login]
+sensitive_route_prefixes: [/v1/admin, /v1/billing]
+tenant:
+  enforced: true
+  claim_field: org_id
+```
+
+See `examples/vulnerable-express/backendsentinel.yaml`.
+
 ## What it analyzes
 
 1. **Repository discovery** — languages, frameworks, dependency manifests  
@@ -60,7 +78,7 @@ backendsentinel scan ./your-api-repo --investigate
 - Deeper framework adapters (NestJS, Django, Gin, Spring)
 - PR-scoped scans and merge-ready patches
 - Hosted scans in isolated workers (no production credentials, path-safe checkout)
-- Custom authorization models (`repository context` / threat model YAML)
+- ~~Custom authorization models (`repository context` / threat model YAML)~~ (initial support in `backendsentinel.yaml`)
 - Reachability-aware dependency risk (exploitability, not just CVE presence)
 
 ## Development

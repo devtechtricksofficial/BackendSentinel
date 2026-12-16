@@ -1,5 +1,10 @@
 from __future__ import annotations
 
+from backendsentinel.context import (
+    RepositoryContext,
+    is_public_route,
+    sensitive_prefixes,
+)
 from backendsentinel.models import (
     ApplicationArchitecture,
     Confidence,
@@ -9,29 +14,28 @@ from backendsentinel.models import (
     Severity,
 )
 
-_SENSITIVE_PATH_FRAGMENTS = (
-    "/admin",
-    "/users",
-    "/account",
-    "/billing",
-    "/settings",
-    "/api/v",
-    "/internal",
-    "/export",
-    "/delete",
-)
+
+def _repo_context(arch: ApplicationArchitecture) -> RepositoryContext | None:
+    raw = arch.metadata.get("repository_context")
+    if not raw:
+        return None
+    return RepositoryContext.model_validate(raw)
 
 
 def analyze(arch: ApplicationArchitecture, file_texts: dict[str, str]) -> list[Finding]:
     findings: list[Finding] = []
+    ctx = _repo_context(arch)
+    prefixes = sensitive_prefixes(ctx)
     has_auth_mw = any(m.kind == "auth" for m in arch.middleware)
+    if ctx and ctx.auth.middleware:
+        has_auth_mw = True
 
     for route in arch.routes:
-        if route.path in ("/health", "/healthz", "/metrics", "/ready"):
+        if is_public_route(route.path, ctx):
             continue
         if route.authenticated is True:
             continue
-        sensitive = any(frag in route.path.lower() for frag in _SENSITIVE_PATH_FRAGMENTS)
+        sensitive = any(frag in route.path.lower() for frag in prefixes)
         if route.authenticated is False and sensitive:
             findings.append(_unauthenticated_sensitive(route, has_auth_mw))
         elif route.authenticated is None and sensitive and not has_auth_mw:

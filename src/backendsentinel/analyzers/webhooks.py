@@ -35,14 +35,19 @@ def analyze(arch: ApplicationArchitecture, file_texts: dict[str, str]) -> list[F
         any(sig.lower() in text.lower() for sig in _SIG_PATTERNS) for text in file_texts.values()
     )
 
+    reported_files: set[str] = set()
     for rel, text in webhook_files.items():
-        for i, line in enumerate(text.splitlines(), start=1):
-            if not _WEBHOOK_ROUTE_RE.search(line):
-                continue
-            if project_has_verification:
-                continue
-            loc = CodeLocation(path=rel, line_start=i, snippet=line.strip()[:240])
-            findings.append(
+        if project_has_verification:
+            continue
+        hook_line = next(
+            (i for i, line in enumerate(text.splitlines(), start=1) if _WEBHOOK_ROUTE_RE.search(line)),
+            None,
+        )
+        if hook_line is None or rel in reported_files:
+            continue
+        reported_files.add(rel)
+        loc = CodeLocation(path=rel, line_start=hook_line, snippet=text.splitlines()[hook_line - 1].strip()[:240])
+        findings.append(
                 Finding(
                     id="",
                     title="Webhook endpoint without observable signature verification",
@@ -66,5 +71,5 @@ def analyze(arch: ApplicationArchitecture, file_texts: dict[str, str]) -> list[F
                     cwe="CWE-345",
                     owasp_api="API8:2023 Security Misconfiguration",
                 )
-            )
+        )
     return findings

@@ -13,8 +13,20 @@ def build_investigation_bundle(result: ScanResult, max_files: int = 12) -> str:
         f"Languages: {', '.join(arch.languages) or 'unknown'}",
         f"Frameworks: {', '.join(arch.frameworks) or 'unknown'}",
         "",
-        "## Routes (sample)",
     ]
+    repo_ctx = arch.metadata.get("repository_context")
+    if repo_ctx:
+        parts.append("## Repository context (threat model)")
+        if repo_ctx.get("application_name"):
+            parts.append(f"Application: {repo_ctx['application_name']}")
+        if repo_ctx.get("summary"):
+            parts.append(repo_ctx["summary"])
+        if repo_ctx.get("notes"):
+            for note in repo_ctx["notes"]:
+                parts.append(f"- {note}")
+        parts.append("")
+
+    parts.append("## Routes (sample)")
     for route in arch.routes[:40]:
         auth = (
             "authenticated"
