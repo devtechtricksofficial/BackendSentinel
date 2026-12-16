@@ -1,0 +1,22 @@
+application_name: Vulnerable Express Demo
+summary: >
+  Intentionally insecure B2B billing API. All routes under /api except /health
+  require JWT bearer auth and tenant scoping in production.
+sensitive_route_prefixes:
+  - /api/admin
+  - /api/users
+auth:
+  scheme: bearer_jwt
+  middleware:
+    - authMiddleware
+  public_routes:
+    - /health
+    - /login
+    - /webhooks/*
+tenant:
+  enforced: true
+  claim_field: org_id
+trusted_webhook_providers:
+  - stripe
+notes:
+  - Admin export must require admin role, not only authentication.
