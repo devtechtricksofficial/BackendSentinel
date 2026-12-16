@@ -1,0 +1,50 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "backendsentinel"
+version = "0.1.0"
+description = "AI-powered backend application security investigator with architecture-aware analysis."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [{ name = "DevTechTricks Official" }]
+keywords = ["security", "sast", "backend", "authorization", "api-security"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Security",
+]
+dependencies = [
+  "click>=8.1",
+  "rich>=13.7",
+  "pydantic>=2.5",
+  "httpx>=0.27",
+  "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+ai = ["openai>=1.40"]
+
+[project.scripts]
+backendsentinel = "backendsentinel.cli:main"
+bsentinel = "backendsentinel.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/backendsentinel"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
