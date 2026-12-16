@@ -22,3 +22,4 @@ jobs:
       - name: CLI smoke
         run: |
           backendsentinel scan examples/vulnerable-express --format json | head -c 500
+          backendsentinel scan examples/vulnerable-express --format html -o /tmp/report.html

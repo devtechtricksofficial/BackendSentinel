@@ -9,8 +9,9 @@ from rich.console import Console
 from rich.table import Table
 
 from backendsentinel import __version__
-from backendsentinel.report import render_markdown_report, render_sarif
+from backendsentinel.report import render_html_report, render_markdown_report, render_sarif
 from backendsentinel.scanner import scan_path
+from backendsentinel.ui import run_dashboard
 
 console = Console()
 
@@ -28,7 +29,7 @@ def main() -> None:
 @click.option(
     "--format",
     "fmt",
-    type=click.Choice(["table", "json", "markdown", "sarif"]),
+    type=click.Choice(["table", "json", "markdown", "html", "sarif"]),
     default="table",
 )
 @click.option("-o", "--output", type=click.Path(path_type=Path), help="Write report to file.")
@@ -45,6 +46,8 @@ def scan_cmd(path: Path, investigate: bool, model: str | None, fmt: str, output:
         text = json.dumps(payload, indent=2)
     elif fmt == "markdown":
         text = render_markdown_report(result)
+    elif fmt == "html":
+        text = render_html_report(result)
     elif fmt == "sarif":
         text = render_sarif(result)
     else:
@@ -59,6 +62,16 @@ def scan_cmd(path: Path, investigate: bool, model: str | None, fmt: str, output:
         console.print(f"[green]Wrote {output}[/green]")
     else:
         console.print(text)
+
+
+@main.command("ui")
+@click.option("--host", default="127.0.0.1", show_default=True)
+@click.option("--port", default=8787, show_default=True, type=int)
+@click.option("--path", "scan_path", type=click.Path(path_type=Path), default=None, help="Default repo to scan.")
+@click.option("--no-browser", is_flag=True, help="Do not open a browser tab.")
+def ui_cmd(host: str, port: int, scan_path: Path | None, no_browser: bool) -> None:
+    """Start local web dashboard to run scans and view results."""
+    run_dashboard(host, port, default_path=scan_path, open_browser=not no_browser)
 
 
 @main.command("architecture")

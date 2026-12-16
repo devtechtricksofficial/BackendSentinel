@@ -30,8 +30,14 @@ Traditional SAST often misses issues that matter in production:
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 
-# Scan the included vulnerable Express demo
+# Web UI (opens http://127.0.0.1:8787 — scans demo app on load)
+backendsentinel ui
+
+# Terminal table output
 backendsentinel scan examples/vulnerable-express
+
+# Static HTML report you can open in any browser
+backendsentinel scan examples/vulnerable-express --format html -o report.html
 
 # JSON / SARIF for CI
 backendsentinel scan examples/vulnerable-express --format sarif -o results.sarif

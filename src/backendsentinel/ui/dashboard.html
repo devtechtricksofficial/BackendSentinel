@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BackendSentinel</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --panel: #151c28;
+      --border: #263044;
+      --text: #eef2f8;
+      --muted: #8fa3bf;
+      --accent: #6c8cff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      background: radial-gradient(1200px 600px at 10% -10%, #1a2540, var(--bg));
+      color: var(--text);
+    }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem 3rem; }
+    h1 { margin: 0 0 0.25rem; font-size: 1.75rem; }
+    .lead { color: var(--muted); margin: 0 0 1.5rem; }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.35rem; }
+    input[type="text"] {
+      width: 100%;
+      padding: 0.65rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f1520;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    .row { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; margin-top: 0.75rem; }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      border-radius: 8px;
+      padding: 0.65rem 1.25rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .status { color: var(--muted); font-size: 0.9rem; }
+    iframe {
+      width: 100%;
+      min-height: 70vh;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #0f1419;
+    }
+    .hint { font-size: 0.85rem; color: var(--muted); margin-top: 0.5rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>BackendSentinel</h1>
+    <p class="lead">Local dashboard — scan a backend repo and review architecture + findings in the browser.</p>
+
+    <div class="panel">
+      <label for="path">Repository path on this machine</label>
+      <input id="path" type="text" placeholder="/path/to/your/api" />
+      <div class="row">
+        <button id="scan">Run scan</button>
+        <label><input type="checkbox" id="investigate" /> AI investigation (needs OPENAI_API_KEY)</label>
+        <span class="status" id="status"></span>
+      </div>
+      <p class="hint">Try the bundled demo: <code>examples/vulnerable-express</code> (relative to repo root).</p>
+    </div>
+
+    <iframe id="report" title="Scan report" sandbox="allow-scripts"></iframe>
+  </div>
+  <script>
+    const pathInput = document.getElementById('path');
+    const statusEl = document.getElementById('status');
+    const reportFrame = document.getElementById('report');
+    const btn = document.getElementById('scan');
+
+    pathInput.value = 'examples/vulnerable-express';
+
+    async function runScan() {
+      btn.disabled = true;
+      statusEl.textContent = 'Scanning…';
+      try {
+        const res = await fetch('/api/scan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            path: pathInput.value,
+            investigate: document.getElementById('investigate').checked,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || res.statusText);
+        reportFrame.srcdoc = data.html;
+        statusEl.textContent =
+          `Done — ${data.summary.findings} findings, ${data.summary.routes} routes` +
+          (data.summary.frameworks?.length ? ` (${data.summary.frameworks.join(', ')})` : '');
+      } catch (err) {
+        statusEl.textContent = 'Error: ' + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    btn.addEventListener('click', runScan);
+    runScan();
+  </script>
+</body>
+</html>
